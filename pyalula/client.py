@@ -41,9 +41,9 @@ from .models import AlarmPanel, ArmState, Zone, ZoneType
 _LOGGER = logging.getLogger(__name__)
 
 
-def _parse_device_type(device_type: str) -> "ZoneType":
+def _parse_device_type(device_type: str | None) -> "ZoneType":
     """Map Alula deviceType strings (e.g. 'DWS') to ZoneType enum."""
-    t = device_type.upper()
+    t = (device_type or "").upper()
     if t in ("DWS", "DOOR", "WINDOW"):
         return ZoneType.DOOR
     if t in ("PIR", "MOTION", "MD"):

@@ -23,6 +23,10 @@ except ImportError as exc:
         "or install it with: pip install -e /path/to/ha-alula"
     ) from exc
 
+from . import _compat
+
+_compat.apply()
+
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [Platform.ALARM_CONTROL_PANEL, Platform.BINARY_SENSOR]

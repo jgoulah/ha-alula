@@ -89,7 +89,10 @@ class AlulaAlarmPanel(CoordinatorEntity[AlulaCoordinator], AlarmControlPanelEnti
     def alarm_state(self) -> AlarmControlPanelState | None:
         if self.coordinator.data is None:
             return None
-        return _STATE_MAP.get(self.coordinator.data.arm_state)
+        # Arm state not reported by the API yet: show pending, not disarmed.
+        return _STATE_MAP.get(
+            self.coordinator.data.arm_state, AlarmControlPanelState.PENDING
+        )
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:
         if not code:

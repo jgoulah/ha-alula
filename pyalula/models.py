@@ -15,10 +15,17 @@ class ArmState(str, Enum):
     ARMED_AWAY = "away"
     ARMED_NIGHT = "night"
     TRIGGERED = "triggered"
+    UNKNOWN = "unknown"
 
     @classmethod
-    def from_api(cls, value: str) -> ArmState:
-        """Parse armingLevel string from the REST API."""
+    def from_api(cls, value: str | None) -> ArmState:
+        """Parse armingLevel string from the REST API.
+
+        Some panels report a null armingLevel; treat that as UNKNOWN rather
+        than guessing a state.
+        """
+        if not value:
+            return cls.UNKNOWN
         try:
             return cls(value.lower())
         except ValueError:
@@ -99,7 +106,7 @@ class AlarmPanel:
         _LOGGER.debug("REST arm_state parsed: %s", arm_state)
         return cls(
             id=str(data.get("id", "")),
-            name=attrs.get("friendlyName", "Alula Panel"),
+            name=attrs.get("friendlyName") or "Alula Panel",
             arm_state=arm_state,
             zones=zones or [],
             raw=data,
