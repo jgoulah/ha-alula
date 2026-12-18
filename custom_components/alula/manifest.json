@@ -7,5 +7,6 @@
   "dependencies": [],
   "codeowners": [],
   "iot_class": "cloud_polling",
+  "loggers": ["pyalula"],
   "config_flow": true
 }

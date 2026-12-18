@@ -89,10 +89,31 @@ class AlulaAlarmPanel(CoordinatorEntity[AlulaCoordinator], AlarmControlPanelEnti
     def alarm_state(self) -> AlarmControlPanelState | None:
         if self.coordinator.data is None:
             return None
-        # Arm state not reported by the API yet: show pending, not disarmed.
-        return _STATE_MAP.get(
-            self.coordinator.data.arm_state, AlarmControlPanelState.PENDING
-        )
+        state = _STATE_MAP.get(self.coordinator.data.arm_state)
+        if state is not None:
+            return state
+        # REST gave no arm state: fall back to the virtual keypad display,
+        # and show pending (not disarmed) until it reports one.
+        return self.coordinator.keypad.arm_state or AlarmControlPanelState.PENDING
+
+    @property
+    def supported_features(self) -> AlarmControlPanelEntityFeature:
+        # Arm/disarm commands go over the helix channel; hide them on panels
+        # that reject it rather than offer controls that silently fail.
+        if self.coordinator.keypad.helix_unsupported:
+            return AlarmControlPanelEntityFeature(0)
+        return self._attr_supported_features
+
+    @property
+    def code_format(self) -> CodeFormat | None:
+        if self.coordinator.keypad.helix_unsupported:
+            return None
+        return self._attr_code_format
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        keypad = self.coordinator.keypad
+        return {"keypad_text": keypad.text} if keypad.text else {}
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:
         if not code:

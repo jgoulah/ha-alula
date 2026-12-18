@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
+from .keypad import KeypadMonitor
 
 try:
     from pyalula import AlulaClient, AlarmPanel
@@ -38,6 +39,8 @@ class AlulaCoordinator(DataUpdateCoordinator["AlarmPanel"]):
         self._client = client
         self._panel_id = panel_id
         self._client.on_arm_state_change = self._on_arm_state_change
+        self.keypad = KeypadMonitor(self.async_update_listeners)
+        self.keypad.attach(client)
 
     def _on_arm_state_change(self) -> None:
         """Called by the client when a keypad push indicates an arm state transition."""
@@ -53,9 +56,12 @@ class AlulaCoordinator(DataUpdateCoordinator["AlarmPanel"]):
             if not self._client.ws_connected:
                 await self._client.connect_ws()
 
-            # Refresh zone state via WebSocket
-            zones = await self._client.fetch_zone_statuses(device_id=panel.id)
-            panel.zones = zones
+            # Refresh zone state via WebSocket. Panels without helix support
+            # reject every zone request, so don't send them.
+            if not self.keypad.helix_unsupported:
+                panel.zones = await self._client.fetch_zone_statuses(
+                    device_id=panel.id
+                )
 
             return panel
 
